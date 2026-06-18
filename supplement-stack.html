@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Optimal Supplement Stack — Approaching 40</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #0d0f0e;
+    --surface: #131614;
+    --card: #191c1a;
+    --border: #252925;
+    --border-light: #2e332e;
+    --accent: #7cbb6a;
+    --accent-dim: #4a7a3d;
+    --accent-glow: rgba(124, 187, 106, 0.12);
+    --gold: #c8a95a;
+    --gold-dim: #8a7040;
+    --red: #e05252;
+    --blue: #5a9ee0;
+    --text: #e8ebe8;
+    --text-muted: #7a8c7a;
+    --text-dim: #4a5a4a;
+    --tier1: #7cbb6a;
+    --tier2: #c8a95a;
+    --tier3: #5a9ee0;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,15,14,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    height: 52px;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  .nav-logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 16px;
+    color: var(--accent);
+    margin-right: 16px;
+    flex-shrink: 0;
+    letter-spacing: -0.3px;
+  }
+  nav a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.3px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  nav a:hover { color: var(--text); background: var(--surface); }
+
+  /* ── HERO ── */
+  .hero {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 72px 24px 40px;
+    text-align: center;
+  }
+  .hero-eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2.5px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .hero h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.12;
+    color: var(--text);
+    letter-spacing: -1px;
+    margin-bottom: 16px;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .hero-sub {
+    color: var(--text-muted);
+    font-size: 15.5px;
+    max-width: 620px;
+    margin: 0 auto 32px;
+    line-height: 1.7;
+  }
+  .hero-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .badge {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .badge.green { border-color: var(--accent-dim); color: var(--accent); background: var(--accent-glow); }
+
+  /* ── LAYOUT ── */
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ── SECTIONS ── */
+  .section {
+    margin-bottom: 64px;
+  }
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+  }
+  .section-header h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    letter-spacing: -0.3px;
+    color: var(--text);
+  }
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10.5px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+  }
+
+  /* ── QUICK SUMMARY CARDS ── */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 48px;
+  }
+  .summary-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 16px;
+  }
+  .summary-card .label {
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 600;
+    margin-bottom: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+  .summary-card .value {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--accent);
+    line-height: 1.2;
+  }
+  .summary-card .sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+  }
+
+  /* ── PROTEIN RANKINGS ── */
+  .protein-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: 36px 1fr auto;
+    gap: 16px;
+    align-items: start;
+    transition: border-color 0.2s;
+  }
+  .protein-card:hover { border-color: var(--border-light); }
+  .protein-card.rank-1 { border-color: var(--accent-dim); background: linear-gradient(135deg, rgba(124,187,106,0.06), var(--card)); }
+  .protein-card.rank-2 { border-color: var(--gold-dim); }
+  .rank-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--text-dim);
+    line-height: 1;
+    padding-top: 2px;
+  }
+  .rank-1 .rank-num { color: var(--accent); }
+  .rank-2 .rank-num { color: var(--gold); }
+  .protein-name { font-size: 15.5px; font-weight: 600; margin-bottom: 4px; }
+  .protein-brand { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+  .protein-desc { font-size: 13.5px; color: var(--text-muted); line-height: 1.6; }
+  .protein-specs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .spec-tag {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+  }
+  .spec-tag.good { border-color: var(--accent-dim); color: var(--accent); }
+  .protein-verdict {
+    text-align: right;
+    min-width: 90px;
+  }
+  .verdict-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+  .verdict-stars { color: var(--gold); font-size: 14px; }
+
+  /* ── SUPPLEMENT TABLE ── */
+  .tier-block {
+    margin-bottom: 40px;
+  }
+  .tier-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    border-radius: 8px;
+    margin-bottom: 12px;
+  }
+  .tier-header.t1 { background: rgba(124,187,106,0.1); border: 1px solid rgba(124,187,106,0.2); }
+  .tier-header.t2 { background: rgba(200,169,90,0.1); border: 1px solid rgba(200,169,90,0.2); }
+  .tier-header.t3 { background: rgba(90,158,224,0.1); border: 1px solid rgba(90,158,224,0.2); }
+  .tier-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 12px;
+  }
+  .t1 .tier-badge { background: rgba(124,187,106,0.2); color: var(--tier1); }
+  .t2 .tier-badge { background: rgba(200,169,90,0.2); color: var(--tier2); }
+  .t3 .tier-badge { background: rgba(90,158,224,0.2); color: var(--tier3); }
+  .tier-title { font-weight: 600; font-size: 14px; }
+  .t1 .tier-title { color: var(--tier1); }
+  .t2 .tier-title { color: var(--tier2); }
+  .t3 .tier-title { color: var(--tier3); }
+  .tier-desc { font-size: 13px; color: var(--text-muted); }
+
+  .supp-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 8px;
+    overflow: hidden;
+  }
+  .supp-header {
+    padding: 16px 20px;
+    cursor: pointer;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    align-items: center;
+    transition: background 0.15s;
+    user-select: none;
+  }
+  .supp-header:hover { background: rgba(255,255,255,0.02); }
+  .supp-main-name { font-size: 15px; font-weight: 600; }
+  .supp-tagline { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+  .evidence-pill {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    padding: 3px 9px;
+    border-radius: 10px;
+    font-weight: 500;
+  }
+  .ev-high { background: rgba(124,187,106,0.15); color: var(--accent); border: 1px solid rgba(124,187,106,0.3); }
+  .ev-mod { background: rgba(200,169,90,0.15); color: var(--gold); border: 1px solid rgba(200,169,90,0.3); }
+  .ev-lim { background: rgba(90,158,224,0.15); color: var(--blue); border: 1px solid rgba(90,158,224,0.3); }
+  .expand-icon { color: var(--text-dim); font-size: 14px; transition: transform 0.2s; }
+  .supp-card.open .expand-icon { transform: rotate(180deg); }
+
+  .supp-body {
+    display: none;
+    border-top: 1px solid var(--border);
+    padding: 20px;
+    background: var(--surface);
+  }
+  .supp-card.open .supp-body { display: block; }
+
+  .supp-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 600px) { .supp-grid { grid-template-columns: 1fr; } }
+  .supp-field label {
+    font-size: 10.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .supp-field p {
+    font-size: 13.5px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+  .supp-field p strong { color: var(--text); }
+
+  .why-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    line-height: 1.65;
+  }
+
+  .brand-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .brand-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  .brand-item.winner { border-color: var(--accent-dim); background: var(--accent-glow); }
+  .brand-winner-tag {
+    font-size: 10px;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 3px;
+  }
+  .brand-name { font-weight: 600; color: var(--text); }
+  .brand-why { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .caution-box {
+    background: rgba(224,82,82,0.08);
+    border: 1px solid rgba(224,82,82,0.25);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #e07a7a;
+    margin-top: 10px;
+    line-height: 1.6;
+  }
+  .caution-box::before { content: "⚠ "; }
+  .bloodwork-box {
+    background: rgba(200,169,90,0.08);
+    border: 1px solid rgba(200,169,90,0.3);
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: var(--gold);
+    margin-top: 10px;
+    line-height: 1.6;
+  }
+  .bloodwork-box::before { content: "🩸 Bloodwork: "; font-weight: 600; }
+
+  /* ── AVOID ── */
+  .avoid-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 10px;
+  }
+  .avoid-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+  .avoid-name { font-weight: 600; font-size: 14.5px; margin-bottom: 6px; color: var(--red); }
+  .avoid-reason { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ── STACKS ── */
+  .stack-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 620px) { .stack-grid { grid-template-columns: 1fr; } }
+  .stack-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+  }
+  .stack-card.optimal { border-color: var(--accent-dim); }
+  .stack-title {
+    font-family: 'DM Serif Display', serif;
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+  .stack-cost {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--accent);
+    margin-bottom: 14px;
+    margin-top: 8px;
+  }
+  .stack-cost span { font-size: 12px; color: var(--text-dim); font-weight: 400; }
+  .stack-list { list-style: none; }
+  .stack-list li {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stack-list li::before { content: "→"; color: var(--accent-dim); flex-shrink: 0; }
+  .stack-list li:last-child { border-bottom: none; }
+  .stack-list li strong { color: var(--text); }
+
+  /* ── SCHEDULE ── */
+  .schedule-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+  }
+  .schedule-block {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+  .sched-time {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+  .sched-item {
+    font-size: 13px;
+    color: var(--text-muted);
+    padding: 3px 0;
+    border-bottom: 1px solid var(--border);
+    line-height: 1.5;
+  }
+  .sched-item:last-child { border-bottom: none; }
+  .sched-item strong { color: var(--text); display: block; }
+
+  /* ── ROI TABLE ── */
+  .roi-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .roi-table th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 10.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    border-bottom: 1px solid var(--border);
+    font-weight: 500;
+  }
+  .roi-table td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .roi-table tr:last-child td { border-bottom: none; }
+  .roi-table td:first-child { color: var(--text); font-weight: 500; }
+  .roi-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .roi-fill {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--accent-dim);
+  }
+  .roi-fill.max { background: var(--accent); width: 100px; }
+  .roi-fill.high { background: var(--accent); width: 80px; }
+  .roi-fill.med { background: var(--gold); width: 55px; }
+  .roi-fill.low { background: var(--blue); width: 30px; }
+  .roi-num { font-size: 12px; color: var(--text-dim); }
+
+  /* ── FOOTER ── */
+  .disclaimer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    line-height: 1.7;
+    margin-top: 40px;
+  }
+  .disclaimer strong { color: var(--text-muted); }
+
+  /* ── UTILITY ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 48px 0;
+  }
+
+  .halal-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(124,187,106,0.08);
+    border: 1px solid rgba(124,187,106,0.2);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 11.5px;
+    color: var(--accent);
+    font-weight: 500;
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">⬡ Stack</div>
+  <a href="#protein">Protein</a>
+  <a href="#tier1">Tier 1</a>
+  <a href="#tier2">Tier 2</a>
+  <a href="#tier3">Tier 3</a>
+  <a href="#avoid">Avoid</a>
+  <a href="#roi">ROI</a>
+  <a href="#stacks">Build It</a>
+  <a href="#schedule">Schedule</a>
+</nav>
+
+<div class="hero">
+  <div class="hero-eyebrow">Evidence-Based · Halal-Verified · Third-Party Tested</div>
+  <h1>The <em>Optimal</em> Supplement Stack<br>Approaching 40</h1>
+  <p class="hero-sub">A complete, ranked shopping guide for longevity, cognitive performance, physical output, and healthy aging — built for someone who doesn't compromise on quality.</p>
+  <div class="hero-badges">
+    <span class="badge green">✓ Halal-Verified</span>
+    <span class="badge green">✓ Dairy-Free</span>
+    <span class="badge green">✓ Lactose-Free</span>
+    <span class="badge green">✓ No Proprietary Blends</span>
+    <span class="badge">NSF / USP / Informed Sport</span>
+    <span class="badge">Clean Ingredient Profiles</span>
+    <span class="badge">Third-Party Tested Only</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- QUICK STATS -->
+  <div class="summary-grid">
+    <div class="summary-card">
+      <div class="label">Minimum Stack</div>
+      <div class="value">$60–90</div>
+      <div class="sub">per month · 5 supplements</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Optimal Stack</div>
+      <div class="value">$180–240</div>
+      <div class="sub">per month · 11 supplements</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Already Taking</div>
+      <div class="value">Creatine</div>
+      <div class="sub">Keep it — strong evidence</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Supplements Ranked</div>
+      <div class="value">15+</div>
+      <div class="sub">Tiers 1–3 + Avoid list</div>
+    </div>
+    <div class="summary-card">
+      <div class="label">Bloodwork Required</div>
+      <div class="value">3</div>
+      <div class="sub">Before starting flagged items</div>
+    </div>
+  </div>
+
+  <!-- PROTEIN RANKINGS -->
+  <div class="section" id="protein">
+    <div class="section-header">
+      <h2>Plant-Based Protein Powders</h2>
+      <span class="section-label">Ranked Best → Worst</span>
+    </div>
+    <p style="color:var(--text-muted);font-size:13.5px;margin-bottom:20px;line-height:1.7;">
+      No whey. No dairy. No proprietary blends. Every pick below has verifiable heavy metal testing, a complete amino acid profile (pea + rice or fortified), and clean ingredients. Ranked on protein quality, third-party testing, ingredient purity, taste/mixability, and halal suitability.
+    </p>
+
+    <!-- RANK 1 -->
+    <div class="protein-card rank-1">
+      <div class="rank-num">1</div>
+      <div>
+        <div class="protein-name">Momentous Plant Protein</div>
+        <div class="protein-brand">Momentous — NSF Certified for Sport®</div>
+        <div class="protein-desc">Pea + brown rice blend delivering a complete amino acid profile. NSF Certified for Sport — the gold standard that meets Olympic/pro-athlete testing requirements. Zero gums, fillers, or stabilizers. Only 2g organic cane sugar. Praised extensively for taste (Vanilla Spice), mixability, and low chalky aftertaste — rare in plant protein. Every batch tested for heavy metals, banned substances, and label accuracy.</div>
+        <div class="protein-specs">
+          <span class="spec-tag good">NSF Certified for Sport</span>
+          <span class="spec-tag good">~25g protein</span>
+          <span class="spec-tag good">No gums/fillers</span>
+          <span class="spec-tag good">Complete AA profile</span>
+          <span class="spec-tag">~$55–65/month</span>
+        </div>
+      </div>
+      <div class="protein-verdict">
+        <div class="verdict-label">Rating</div>
+        <div class="verdict-stars">★★★★★</div>
+      </div>
+    </div>
+
+    <!-- RANK 2 -->
+    <div class="protein-card rank-2">
+      <div class="rank-num">2</div>
+      <div>
+        <div class="protein-name">Transparent Labs Organic Vegan Protein</div>
+        <div class="protein-brand">Transparent Labs — Informed Sport Certified</div>
+        <div class="protein-desc">Organic pea + rice protein with zero artificial sweeteners, colors, or preservatives. Full label transparency — no proprietary blends, exact dosages shown. Informed Sport certified. One of the cleanest flavored options available. Consistently ranked best clean vegan protein. No artificial sweeteners — uses organic stevia.</div>
+        <div class="protein-specs">
+          <span class="spec-tag good">Informed Sport</span>
+          <span class="spec-tag good">~24g protein</span>
+          <span class="spec-tag good">USDA Organic</span>
+          <span class="spec-tag good">Full label transparency</span>
+          <span class="spec-tag">~$50–60/month</span>
+        </div>
+      </div>
+      <div class="protein-verdict">
+        <div class="verdict-label">Rating</div>
+        <div class="verdict-stars">★★★★½</div>
+      </div>
+    </div>
+
+    <!-- RANK 3 -->
+    <div class="protein-card">
+      <div class="rank-num">3</div>
+      <div>
+        <div class="protein-name">Garden of Life SPORT Organic Plant Protein</div>
+        <div class="protein-brand">Garden of Life — NSF Certified for Sport®</div>
+        <div class="protein-desc">Multi-source blend (peas, navy beans, lentils, garbanzo beans, cranberry) provides excellent amino acid coverage via dietary diversity. USDA Organic, Non-GMO, NSF Certified for Sport. Includes live probiotics and enzymes. Slightly grittier texture but excellent nutritional profile. Widely halal-suitable — uses no animal-derived gelatin capsules (powder form).</div>
+        <div class="protein-specs">
+          <span class="spec-tag good">NSF Certified</span>
+          <span class="spec-tag good">~30g protein</span>
+          <span class="spec-tag good">USDA Organic</span>
+          <span class="spec-tag">Includes probiotics</span>
+          <span class="spec-tag">~$45–55/month</span>
+        </div>
+      </div>
+      <div class="protein-verdict">
+        <div class="verdict-label">Rating</div>
+        <div class="verdict-stars">★★★★</div>
+      </div>
+    </div>
+
+    <!-- RANK 4 -->
+    <div class="protein-card">
+      <div class="rank-num">4</div>
+      <div>
+        <div class="protein-name">Swolverine Plant-Based Protein</div>
+        <div class="protein-brand">Swolverine — Certificate of Analysis available</div>
+        <div class="protein-desc">Ranked #1 overall in Fortune's 2026 review of vegan protein powders. Pea + brown rice + sacha inchi blend. Clean ingredient list, no artificial colors or flavors. COA published online for each batch. Solid taste and mixability. Slightly less rigorous third-party certification than NSF but excellent transparency.</div>
+        <div class="protein-specs">
+          <span class="spec-tag good">~26g protein</span>
+          <span class="spec-tag good">COA published</span>
+          <span class="spec-tag">Sacha inchi added</span>
+          <span class="spec-tag">~$50–60/month</span>
+        </div>
+      </div>
+      <div class="protein-verdict">
+        <div class="verdict-label">Rating</div>
+        <div class="verdict-stars">★★★★</div>
+      </div>
+    </div>
+
+    <!-- RANK 5 -->
+    <div class="protein-card">
+      <div class="rank-num">5</div>
+      <div>
+        <div class="protein-name">PlantFusion Complete Protein</div>
+        <div class="protein-brand">PlantFusion — Budget-Friendly Alternative</div>
+        <div class="protein-desc">Unique multi-source blend: pea, artichoke, sprouted quinoa, and amaranth — good amino acid diversity. Clean, major allergen-free, enzyme blend for digestion. Lower cost option. No NSF/Informed Sport certification is the main drawback versus Tier 1 picks, but it passes for value-conscious protocols.</div>
+        <div class="protein-specs">
+          <span class="spec-tag good">~21g protein</span>
+          <span class="spec-tag good">Allergen-free</span>
+          <span class="spec-tag">Quinoa + Amaranth</span>
+          <span class="spec-tag">~$35–45/month</span>
+        </div>
+      </div>
+      <div class="protein-verdict">
+        <div class="verdict-label">Rating</div>
+        <div class="verdict-stars">★★★½</div>
+      </div>
+    </div>
+
+    <div style="background:var(--card);border:1px solid var(--accent-dim);border-radius:8px;padding:14px 18px;margin-top:10px;font-size:13.5px;color:var(--text-muted);">
+      <strong style="color:var(--accent);">🏆 Overall Winner:</strong> <strong style="color:var(--text);">Momentous Plant Protein.</strong> NSF Certified for Sport is the strictest third-party certification available. Clean ingredient profile, excellent taste, verified heavy metal testing, and pea+rice combination maximizes muscle protein synthesis in plant-based formats. Worth the price premium.
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- TIER 1 -->
+  <div class="section" id="tier1">
+    <div class="section-header">
+      <h2>Supplement Stack</h2>
+      <span class="section-label">Click to expand each</span>
+    </div>
+
+    <div class="tier-block">
+      <div class="tier-header t1">
+        <span class="tier-badge">Tier 1</span>
+        <div>
+          <div class="tier-title">Essential Foundations</div>
+          <div class="tier-desc">Every healthy adult approaching 40 should strongly consider these</div>
+        </div>
+      </div>
+
+      <!-- Vitamin D3 + K2 -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Vitamin D3 + K2 (MK-7)</div>
+            <div class="supp-tagline">Bone health · Immune function · Calcium routing · Cardiovascular protection</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">Vitamin D deficiency is one of the most common nutrient insufficiencies in adults, especially those working indoors. Deficiency accelerates aging, weakens bone density, impairs immune response, and is linked to depression. D3 increases calcium absorption — but without K2 (MK-7 form), that calcium can deposit in arteries rather than bones. D3 + K2 together direct calcium to the skeletal system and protect cardiovascular health. Research shows that combining D3 + K2 + Magnesium means you need 244% less oral vitamin D to achieve optimal serum levels. For someone approaching 40 with year-round indoor work, this is non-negotiable.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>2,000–5,000 IU D3 + 100–200 mcg K2 MK-7</strong><br>Start at 2,000 IU; adjust after bloodwork.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Morning or afternoon with food</strong><br>Fat-soluble — must be taken with a meal containing fat.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Yes — required.</strong> Fat-soluble vitamins are poorly absorbed without dietary fat.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>High-dose D3 can cause hypercalcemia without K2. Avoid D3 alone. Works synergistically with magnesium.</p></div>
+          </div>
+          <div class="bloodwork-box">Check 25(OH)D serum levels before dosing. Optimal target: 40–60 ng/mL. Test annually.</div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Sports Research D3+K2</div>
+              <div class="brand-why">USP verified, coconut oil base, 5000IU D3 + 100mcg MK-7, vegan, halal-suitable, exceptional value (~$12/mo)</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Thorne D3 + K2</div>
+              <div class="brand-why">NSF certified, pharmaceutical-grade quality, liquid form available, trusted by clinicians</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">NOW Foods D3+K2</div>
+              <div class="brand-why">GMP certified, affordable, well-formulated, widely available</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Omega-3 -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Omega-3 (EPA + DHA)</div>
+            <div class="supp-tagline">Heart health · Brain · Anti-inflammation · Longevity</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">Omega-3s are the most universally recommended supplement among longevity experts (Attia, Patrick, Sinclair, Huberman). A 2021 study in the American Journal of Clinical Nutrition found higher blood omega-3 levels were associated with a 4.7-year increase in life expectancy. EPA reduces systemic inflammation — a key driver of accelerated aging. DHA is a structural component of neurons and retinal cells. The typical Western diet creates a severe omega-6:omega-3 imbalance. High-quality fish oil in triglyceride form (not ethyl ester) is the most bioavailable. Minimum effective dose: 2–3g combined EPA+DHA daily.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>2–3g EPA+DHA combined</strong><br>Most bottles require 2–4 softgels to hit this target. Check the EPA+DHA label, not total fish oil mg.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>With any meal containing fat.</strong><br>Splitting into AM + PM can reduce fish burps.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Yes.</strong> Absorption is significantly higher with a fat-containing meal.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>Blood thinning effect at high doses — consult doctor if on anticoagulants. IFOS-certified or third-party tested brands reduce rancidity risk.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Nordic Naturals ProOmega 2000</div>
+              <div class="brand-why">Triglyceride form (best absorption), IFOS 5-star certified, lemon-flavored (no fish burps), non-GMO, halal-certified. ~$45/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Carlson Elite Omega-3</div>
+              <div class="brand-why">IFOS certified, triglyceride form, well-respected brand, excellent value. ~$30/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Thorne Super EPA</div>
+              <div class="brand-why">NSF certified, EPA-dominant formula, clinician-grade</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Sports Research Triple Strength</div>
+              <div class="brand-why">Best budget option, IFOS certified, MSC sustainable. ~$20/mo</div>
+            </div>
+          </div>
+          <div class="caution-box">Verify halal status directly with manufacturer. Nordic Naturals has confirmed fish-derived (not pork gelatin) softgel capsules. Always confirm current certification.</div>
+        </div>
+      </div>
+
+      <!-- Magnesium -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Magnesium (Glycinate or L-Threonate)</div>
+            <div class="supp-tagline">Sleep · Muscle recovery · 300+ enzymatic reactions · Stress</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">Magnesium is involved in over 300 enzymatic reactions. Most adults are chronically deficient — especially active adults who sweat regularly (you lose magnesium through sweat). It's a critical cofactor for Vitamin D function, ATP energy production, protein synthesis, and GABA neurotransmission (the main calming neurotransmitter). Glycinate form: best for sleep, muscle relaxation, and anxiety. L-Threonate form: crosses the blood-brain barrier — best for cognitive performance and brain aging. Many people dramatically improve sleep quality within 1–2 weeks of supplementing. For recovery and sleep, magnesium glycinate is the starting point. For cognitive optimization, consider threonate.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>300–400mg elemental magnesium</strong><br>Glycinate: 300–400mg at night. Threonate (Magtein): 144mg elemental (per label instructions).</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>30–60 min before bed.</strong> The relaxing effect on GABA receptors improves deep sleep.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Optional.</strong> Can be taken without food. Avoid high-fiber meals simultaneously — can reduce absorption.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>Avoid Magnesium Oxide — poorest absorption form. May reduce absorption of some antibiotics. Enhances effect of D3+K2.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner (Sleep/Recovery)</span>
+              <div class="brand-name">Thorne Magnesium Bisglycinate</div>
+              <div class="brand-why">NSF certified, highly bioavailable chelated form, clean capsule, no fillers. ~$18/mo</div>
+            </div>
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner (Cognitive)</span>
+              <div class="brand-name">NOW Foods Magtein (Mg-L-Threonate)</div>
+              <div class="brand-why">Patented Magtein form, GMP certified, best-studied brain-accessible magnesium, clean formula. ~$25/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Pure Encapsulations Mg Glycinate</div>
+              <div class="brand-why">Hypoallergenic, no artificial anything, physician-trusted. ~$22/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Creatine -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Creatine Monohydrate ✓ Already Taking</div>
+            <div class="supp-tagline">Strength · Muscle preservation · Cognitive performance · Bone health · Aging</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">Creatine is one of the most researched supplements in existence — over 500 clinical trials. Originally categorized as a sports supplement, it is now recognized as a longevity, cognitive, and bone health supplement. It increases phosphocreatine in muscles and brain cells, supporting ATP regeneration. Maintains muscle mass during aging (sarcopenia is a leading driver of age-related disability). Recent research shows cognitive benefits — improved working memory, processing speed, and neuroprotection. 5g/day is the evidence-based dose. No need to load. You are already doing this right — continue.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>3–5g daily (no loading needed)</strong><br>Consistent daily use — timing is flexible.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Post-workout or any time.</strong> Timing matters less than consistency. Pre or post-workout both work.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Optional.</strong> Mixing with a carbohydrate or protein source can slightly improve uptake via insulin.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>Drink adequate water. Safe for kidneys in healthy individuals. Creatine HCL is a marketing gimmick — monohydrate is superior in research and cost.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Thorne Creatine</div>
+              <div class="brand-why">NSF Certified for Sport, micronized for mixability, pure monohydrate, zero fillers. ~$20–25/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Momentous Creatine</div>
+              <div class="brand-why">NSF certified, ultra-pure, trusted by professional athletes</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Bulk Supplements Creatine</div>
+              <div class="brand-why">Best budget option, lab-tested, Creapure® grade, halal-suitable. ~$10/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zinc -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Zinc (Picolinate or Bisglycinate)</div>
+            <div class="supp-tagline">Testosterone · Immune function · Wound healing · Enzyme reactions</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">Zinc is essential for over 300 enzymatic functions. Deficiency is common, especially in males — and zinc is directly tied to testosterone production, immune defense, DNA synthesis, and wound healing. Active individuals and those who sweat heavily lose zinc significantly. Picolinate and bisglycinate forms are far more bioavailable than zinc oxide or gluconate found in cheap multivitamins. Zinc + magnesium combination (taken at night) has an established synergy for hormonal health and recovery.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>25–40mg elemental zinc</strong><br>Don't exceed 40mg long-term — can deplete copper.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Evening with food</strong> or as part of a ZMA-style stack at bedtime.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Yes.</strong> Reduces nausea that can occur on an empty stomach.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>Long-term use above 40mg can deplete copper — consider a copper supplement (1–2mg) if dosing high. Avoid with iron supplements (compete for absorption).</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Thorne Zinc Picolinate</div>
+              <div class="brand-why">NSF certified, 30mg per capsule, best absorption form, clinical-grade, clean. ~$12/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">NOW Foods Zinc Picolinate</div>
+              <div class="brand-why">GMP certified, affordable, clean. ~$8/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end tier-block t1 -->
+
+    <!-- TIER 2 -->
+    <div class="tier-block" id="tier2">
+      <div class="tier-header t2">
+        <span class="tier-badge">Tier 2</span>
+        <div>
+          <div class="tier-title">High-Value Performance & Longevity</div>
+          <div class="tier-desc">Strong evidence for healthspan, cognitive function, physical performance, and aging</div>
+        </div>
+      </div>
+
+      <!-- NMN -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">NMN (Nicotinamide Mononucleotide)</div>
+            <div class="supp-tagline">NAD+ support · Cellular energy · DNA repair · Metabolic aging</div>
+          </div>
+          <span class="evidence-pill ev-mod">MODERATE Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">NAD+ (nicotinamide adenine dinucleotide) is a coenzyme essential for DNA repair, mitochondrial function, and cellular energy production. NAD+ levels decline significantly with age — by approximately 50% between ages 40 and 60. NMN is a direct precursor to NAD+. A 2022 randomized trial found NMN supplementation significantly increased blood NAD+ levels in middle-aged adults within 30 days, with improved physical performance and stable biological age markers. David Sinclair (Harvard), Peter Attia, and Andrew Huberman all take it. Best paired with TMG (trimethylglycine) to support healthy methylation. Evidence in humans is growing but still emerging vs. robust animal data.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>500–1000mg NMN</strong><br>Pair with 500–1000mg TMG to protect methylation. Take in the morning.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Morning, with a small amount of fat</strong> for absorption. Some evidence for sublingual delivery.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>With a fat-containing food or yogurt</strong> — David Sinclair mixes his NMN into yogurt for enhanced absorption.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>Pair with TMG (betaine) to prevent methyl group depletion. Resveratrol was historically paired with NMN but evidence for this combination is weaker.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Tru Niagen (NR) / Renue By Science NMN</div>
+              <div class="brand-why">Renue By Science: Third-party tested, liposomal sublingual form for superior absorption, COA published. Tru Niagen: Most clinical data behind NR form. ~$40–60/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">ProHealth Longevity NMN</div>
+              <div class="brand-why">Third-party tested, popular among longevity enthusiasts, good value at 500mg. ~$35/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Methylated B Complex -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Methylated B-Complex (B6, B9, B12)</div>
+            <div class="supp-tagline">Methylation · Homocysteine · Energy · Nerve health · Mood</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">B vitamins — especially B12, folate (B9), and B6 — are essential for methylation (the body's primary detoxification and epigenetic regulation system). Elevated homocysteine (driven by B deficiency) is a major cardiovascular and cognitive risk marker. The methylated forms — methylcobalamin (B12), methylfolate (B9), and P5P (B6) — are directly usable without conversion and are critical for the ~40% of the population with MTHFR gene variants. Plant-forward diets in particular are at risk of B12 insufficiency. Methylated forms outperform the standard cyanocobalamin and folic acid found in cheap multivitamins.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>1000–2000mcg Methylcobalamin B12, 400–800mcg Methylfolate, 25–50mg P5P B6</strong></p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Morning with food.</strong> B vitamins can be energizing — avoid at night.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Yes.</strong> Improves tolerance and absorption.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>High-dose B6 over 100mg long-term can cause neuropathy — stick to 25–50mg. Works synergistically with NMN (methylation support).</p></div>
+          </div>
+          <div class="bloodwork-box">Check homocysteine and B12 serum levels. High homocysteine (&gt;10 µmol/L) is a clear indicator to supplement.</div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Thorne Basic B</div>
+              <div class="brand-why">NSF certified, methylated forms throughout, no fillers, trusted by physicians. ~$18/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Pure Encapsulations B-Complex Plus</div>
+              <div class="brand-why">Hypoallergenic, all methylated forms, physician-formulated. ~$22/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CoQ10 / Ubiquinol -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">CoQ10 / Ubiquinol</div>
+            <div class="supp-tagline">Mitochondrial energy · Heart health · Antioxidant · Statin users</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">Coenzyme Q10 is essential for mitochondrial ATP production — the energy currency in every cell. Levels naturally decline after age 30–35. The ubiquinol form is the active, reduced form of CoQ10 — 3–8× more bioavailable than standard ubiquinone, especially important for those over 35 who convert less efficiently. Critical if you ever take statins, which deplete CoQ10. Supports heart muscle efficiency, exercise recovery, and cellular energy production. Longevity experts like Peter Attia include it as a long-term core supplement.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>200–400mg Ubiquinol</strong> (the active form).<br>If using standard Ubiquinone: 300–600mg.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Morning or afternoon with a fat-containing meal.</strong> Fat-soluble — absorption depends on food.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Yes — required.</strong> Fat dramatically improves absorption.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>May slightly reduce blood pressure — monitor if on antihypertensives. Blood-thinning effect at high doses.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Qunol Mega Ubiquinol 200mg</div>
+              <div class="brand-why">Water and fat-soluble formula, enhanced absorption, widely available, USP-verified, best value for ubiquinol. ~$28/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Thorne CoQ10</div>
+              <div class="brand-why">NSF certified, pure ubiquinone form, pharmaceutical-grade. ~$22/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Jarrow Formulas QH-Absorb</div>
+              <div class="brand-why">Ubiquinol form, softgel delivery, well-studied brand. ~$30/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vitamin C -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Vitamin C (Buffered / Liposomal)</div>
+            <div class="supp-tagline">Antioxidant · Collagen synthesis · Immune · Adrenal function</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">Vitamin C is a critical water-soluble antioxidant. It's essential for collagen synthesis (skin, tendons, cartilage, bone), immune system function, adrenal hormone production, and iron absorption. As a longevity supplement, higher intake is associated with longer telomere length. Buffered forms (calcium or sodium ascorbate) are gentler on the stomach. Liposomal form achieves near-IV-level absorption — significantly higher bioavailability than standard ascorbate. Dr. Rhonda Patrick uses high-dose liposomal C as a foundational supplement.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>1,000–2,000mg daily</strong><br>Split into 2 doses for sustained blood levels. Liposomal: 500–1000mg is equivalent to higher standard doses.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Morning and/or afternoon with meals.</strong></p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>With food reduces GI discomfort,</strong> especially at higher doses. Buffered form is more forgiving.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>High-dose (>2g) can cause loose stools (use this to titrate your dose). Enhances iron absorption — be cautious if iron-replete. Enhances zinc absorption.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Liposomal Vitamin C by LivOn Labs</div>
+              <div class="brand-why">Gold-standard liposomal delivery, clinical-grade absorption, sachets, no pills needed. ~$40/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Thorne Vitamin C w/ Flavonoids</div>
+              <div class="brand-why">NSF certified, ascorbic acid + bioflavonoids for synergy, very clean. ~$15/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Pure Ascorbic Acid (Bulk)</div>
+              <div class="brand-why">Bulk Supplements brand — pure, affordable, lab-tested. ~$8/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end tier 2 -->
+
+    <!-- TIER 3 -->
+    <div class="tier-block" id="tier3">
+      <div class="tier-header t3">
+        <span class="tier-badge">Tier 3</span>
+        <div>
+          <div class="tier-title">Optional / Situational</div>
+          <div class="tier-desc">Beneficial depending on lifestyle, goals, bloodwork, and budget</div>
+        </div>
+      </div>
+
+      <!-- Ashwagandha -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Ashwagandha (KSM-66 or Sensoril)</div>
+            <div class="supp-tagline">Cortisol reduction · Testosterone · Stress resilience · Recovery</div>
+          </div>
+          <span class="evidence-pill ev-mod">MODERATE Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">KSM-66 is the most clinically studied ashwagandha extract (root-only, highest concentration). Multiple RCTs show it significantly reduces cortisol, improves stress resilience, and in men specifically — increases testosterone by 10–17% and improves sperm quality. For someone managing a demanding career, side businesses, late-night work sessions, and training after 10 PM, cortisol management is directly relevant. Also shown to improve VO2 max and muscle recovery. Best cycled (8–12 weeks on, 4 weeks off) rather than used continuously.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>300–600mg KSM-66 extract</strong><br>600mg/day is the most studied dose. Split AM/PM or take once in the evening.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Evening or twice daily.</strong> Evening dosing aligns with cortisol reduction for sleep improvement.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Yes</strong> — reduces GI irritation and improves absorption.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>May lower thyroid hormone — avoid with thyroid conditions without medical supervision. Do not use during pregnancy. Cycle use.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Momentous Ashwagandha (KSM-66)</div>
+              <div class="brand-why">NSF Certified for Sport, 300mg KSM-66 per capsule, clean, pure. ~$30/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Jarrow KSM-66</div>
+              <div class="brand-why">600mg standardized extract, well-tested, good value. ~$18/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Berberine -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Berberine</div>
+            <div class="supp-tagline">Blood sugar · Metabolic health · AMPK activation · Gut microbiome</div>
+          </div>
+          <span class="evidence-pill ev-mod">MODERATE Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">Berberine activates AMPK — the same cellular energy-sensing pathway as metformin (the diabetes drug used off-label by longevity enthusiasts). Multiple studies show it lowers blood glucose, improves insulin sensitivity, lowers LDL cholesterol, and has antimicrobial properties for gut health. David Sinclair switched from metformin to berberine due to GI tolerance. Most effective when taken before carbohydrate-containing meals. If your bloodwork shows glucose trending up or metabolic syndrome risk, this is a high-value addition. Dihydroberberine form has better absorption.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>500mg 2–3x per day (standard)</strong><br>Or 200–400mg Dihydroberberine 2x per day (better bioavailability).</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>15–30 minutes before meals.</strong></p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Before meals</strong> for blood sugar blunting effect.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>Can enhance blood sugar lowering effects of diabetes medications — monitor closely if diabetic. May interact with cyclosporine. Cycle use (8–12 weeks).</p></div>
+          </div>
+          <div class="bloodwork-box">Check fasting glucose, HbA1c, and lipid panel before using. Most valuable if glucose or triglycerides are elevated.</div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Thorne Berberine-500</div>
+              <div class="brand-why">NSF certified, 500mg per capsule, clean formulation, pharmaceutical-grade. ~$28/mo</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- L-Theanine -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">L-Theanine</div>
+            <div class="supp-tagline">Calm focus · Sleep onset · Anxiety reduction · Caffeine synergy</div>
+          </div>
+          <span class="evidence-pill ev-high">HIGH Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">L-Theanine is an amino acid found naturally in green tea. It promotes alpha brain wave activity — a state of relaxed alertness. When paired with caffeine, it cancels the jitteriness while enhancing focus, making it one of the most useful and practical cognitive supplements available. At higher doses at night (200–400mg), it significantly improves sleep onset and quality. No dependency, no side effects, completely safe. One of the best ROI supplements for daily cognitive workers and late-night operators. Huberman uses it nightly.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>100–200mg with caffeine (focus)</strong><br>200–400mg at night for sleep. 1:2 ratio caffeine:theanine for cognitive stack.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>With morning coffee (100–200mg)</strong> or 30–60 min before bed (200–400mg) for sleep.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>Either way</strong> — not food-dependent.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>Very safe. May slightly lower blood pressure. No known negative interactions.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">NOW Foods L-Theanine 200mg</div>
+              <div class="brand-why">GMP certified, pure Suntheanine brand ingredient, clean, affordable. ~$10/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Thorne Memoractiv</div>
+              <div class="brand-why">Combines theanine, bacopa, and other cognitive supports in one NSF-certified formula</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Probiotic -->
+      <div class="supp-card" onclick="toggle(this)">
+        <div class="supp-header">
+          <div>
+            <div class="supp-main-name">Probiotic (Multi-Strain)</div>
+            <div class="supp-tagline">Gut microbiome · Immunity · Inflammation · Mood (gut-brain axis)</div>
+          </div>
+          <span class="evidence-pill ev-mod">MODERATE Evidence</span>
+          <span class="expand-icon">▾</span>
+        </div>
+        <div class="supp-body">
+          <div class="why-box">The gut microbiome is increasingly understood as a major driver of immune regulation, inflammation, mood (90% of serotonin is produced in the gut), and even metabolic health. A disrupted microbiome is linked to accelerated aging. Multi-strain probiotics with clinically studied strains (Lactobacillus and Bifidobacterium families) show benefits for IBS, immune function, and systemic inflammation. The most rigorous option currently is Seed DS-01, which uses a synbiotic (prebiotic + probiotic) design and publishes third-party testing for viability through the GI tract. Note: halal certification varies — verify current status.</div>
+          <div class="supp-grid">
+            <div class="supp-field"><label>Daily Dose</label><p><strong>10–100 billion CFU</strong><br>CFU count matters less than strain specificity and verified viability.</p></div>
+            <div class="supp-field"><label>Best Time</label><p><strong>Morning, 30 min before or with a meal.</strong> Some strains survive better on an empty stomach.</p></div>
+            <div class="supp-field"><label>Take With Food?</label><p><strong>With food is fine</strong> — avoid taking immediately with very hot liquids.</p></div>
+            <div class="supp-field"><label>Interactions</label><p>Wait 2+ hours before or after antibiotics. Refrigerate if required. Rotate strains occasionally.</p></div>
+          </div>
+          <div style="margin-top:12px;margin-bottom:8px;font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;">Brand Recommendations</div>
+          <div class="brand-grid">
+            <div class="brand-item winner">
+              <span class="brand-winner-tag">⭐ Winner</span>
+              <div class="brand-name">Seed DS-01 Daily Synbiotic</div>
+              <div class="brand-why">Most scientifically rigorous consumer probiotic. Nested capsule technology for GI survival. 24 clinically studied strains + prebiotic. Publishes third-party data. ~$50/mo</div>
+            </div>
+            <div class="brand-item">
+              <div class="brand-name">Thorne FloraPro-LP</div>
+              <div class="brand-why">NSF certified, clinician-recommended, high strain diversity. ~$35/mo</div>
+            </div>
+          </div>
+          <div class="caution-box">Verify halal status with Seed directly — capsule shell composition should be confirmed.</div>
+        </div>
+      </div>
+
+    </div><!-- end tier 3 -->
+  </div>
+
+  <!-- AVOID LIST -->
+  <hr class="divider">
+  <div class="section" id="avoid">
+    <div class="section-header">
+      <h2>What to Avoid (Wasted Money)</h2>
+      <span class="section-label">Skip These</span>
+    </div>
+    <div class="avoid-grid">
+      <div class="avoid-card">
+        <div class="avoid-name">Testosterone Boosters</div>
+        <div class="avoid-reason">Virtually no clinical evidence. Mostly herbal blends with weak or non-existent testosterone effects. Focus on zinc, vitamin D, sleep, and training instead — all proven.</div>
+      </div>
+      <div class="avoid-card">
+        <div class="avoid-name">Collagen Peptides (for muscle)</div>
+        <div class="avoid-reason">Collagen is an incomplete protein (missing tryptophan) and is poorly utilized for muscle protein synthesis. It may have some benefit for joints and skin — but not as a protein source. Not a replacement for complete protein.</div>
+      </div>
+      <div class="avoid-card">
+        <div class="avoid-name">BCAAs as standalone supplement</div>
+        <div class="avoid-reason">Redundant if you're consuming adequate complete protein. The amino acids in BCAAs are already in a good pea+rice protein at sufficient levels. Spending extra on separate BCAAs is unnecessary.</div>
+      </div>
+      <div class="avoid-card">
+        <div class="avoid-name">Resveratrol (high-dose isolated)</div>
+        <div class="avoid-reason">Sinclair's enthusiasm for resveratrol hasn't translated into robust human trial benefits. Human bioavailability is poor. The animal study data doesn't replicate in humans at realistic doses. Skip unless taken with fat to improve absorption — still low ROI.</div>
+      </div>
+      <div class="avoid-card">
+        <div class="avoid-name">Glutamine Supplements</div>
+        <div class="avoid-reason">Conditionally essential but rarely deficient in someone eating adequate protein. Popular in gym culture but unnecessary if protein intake is sufficient. Low ROI for healthy adults.</div>
+      </div>
+      <div class="avoid-card">
+        <div class="avoid-name">Generic Drugstore Multivitamins</div>
+        <div class="avoid-reason">Most use poorly absorbed forms (cyanocobalamin, folic acid, magnesium oxide, zinc oxide). Iron in men's multivitamins is often unnecessary and pro-oxidant. Better to target individual deficiencies with high-quality single supplements.</div>
+      </div>
+      <div class="avoid-card">
+        <div class="avoid-name">Fadogia Agrestis</div>
+        <div class="avoid-reason">Zero human clinical trials. Rat studies show hepatotoxicity (liver toxicity) at higher doses. Popularized by Huberman but the risk-to-evidence ratio makes it unsuitable for an evidence-based stack.</div>
+      </div>
+      <div class="avoid-card">
+        <div class="avoid-name">Proprietary Blends (any brand)</div>
+        <div class="avoid-reason">No way to verify actual dosages. A supplement listing "Muscle Matrix Blend 2000mg" with 6 ingredients could have 1990mg of the cheapest ingredient and 2mg of everything else. Non-negotiable: avoid all proprietary blends.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ROI TABLE -->
+  <hr class="divider">
+  <div class="section" id="roi">
+    <div class="section-header">
+      <h2>ROI Rankings</h2>
+      <span class="section-label">Greatest Return on Investment</span>
+    </div>
+    <div style="overflow-x:auto;">
+    <table class="roi-table">
+      <thead>
+        <tr>
+          <th>Supplement</th>
+          <th>ROI Score</th>
+          <th>Why High/Low Value</th>
+          <th>Cost/Mo</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Creatine Monohydrate</td>
+          <td><div class="roi-bar"><div class="roi-fill max"></div><span class="roi-num">10/10</span></div></td>
+          <td>500+ trials, cognitive + muscle + bone + longevity benefits, most research per dollar of any supplement</td>
+          <td>$10–25</td>
+        </tr>
+        <tr>
+          <td>Vitamin D3 + K2</td>
+          <td><div class="roi-bar"><div class="roi-fill max"></div><span class="roi-num">10/10</span></div></td>
+          <td>Majority of adults deficient; cascading benefits across bone, immune, cardiovascular, mood. Very cheap.</td>
+          <td>$12–20</td>
+        </tr>
+        <tr>
+          <td>Omega-3 (EPA/DHA)</td>
+          <td><div class="roi-bar"><div class="roi-fill high"></div><span class="roi-num">9/10</span></div></td>
+          <td>Longevity data, anti-inflammatory, heart + brain. Most-recommended supplement by longevity MDs.</td>
+          <td>$20–45</td>
+        </tr>
+        <tr>
+          <td>Magnesium Glycinate</td>
+          <td><div class="roi-bar"><div class="roi-fill high"></div><span class="roi-num">9/10</span></div></td>
+          <td>Ubiquitous deficiency, dramatically improves sleep, recovery, stress tolerance, and D3 function.</td>
+          <td>$15–25</td>
+        </tr>
+        <tr>
+          <td>L-Theanine</td>
+          <td><div class="roi-bar"><div class="roi-fill high"></div><span class="roi-num">8/10</span></div></td>
+          <td>Strong evidence, dual-use (focus + sleep), no side effects, very cheap. Exceptional practical value.</td>
+          <td>$8–12</td>
+        </tr>
+        <tr>
+          <td>Methylated B Complex</td>
+          <td><div class="roi-bar"><div class="roi-fill high"></div><span class="roi-num">8/10</span></div></td>
+          <td>Homocysteine management, methylation support, energy production. Essential if plant-forward diet.</td>
+          <td>$18–22</td>
+        </tr>
+        <tr>
+          <td>CoQ10 / Ubiquinol</td>
+          <td><div class="roi-bar"><div class="roi-fill high"></div><span class="roi-num">8/10</span></div></td>
+          <td>Age-related decline in CoQ10 is well-established. Mitochondrial support with solid clinical evidence.</td>
+          <td>$25–35</td>
+        </tr>
+        <tr>
+          <td>Zinc Picolinate</td>
+          <td><div class="roi-bar"><div class="roi-fill med"></div><span class="roi-num">7/10</span></div></td>
+          <td>Common deficiency in active males, hormonal and immune support, inexpensive and safe.</td>
+          <td>$8–12</td>
+        </tr>
+        <tr>
+          <td>NMN</td>
+          <td><div class="roi-bar"><div class="roi-fill med"></div><span class="roi-num">7/10</span></div></td>
+          <td>Promising human data, strongly mechanistic, growing evidence base. Still emerging vs. foundational.</td>
+          <td>$35–60</td>
+        </tr>
+        <tr>
+          <td>Ashwagandha KSM-66</td>
+          <td><div class="roi-bar"><div class="roi-fill med"></div><span class="roi-num">6/10</span></div></td>
+          <td>Good cortisol + testosterone evidence. High value for high-stress lifestyles specifically.</td>
+          <td>$18–30</td>
+        </tr>
+        <tr>
+          <td>Probiotic (Seed)</td>
+          <td><div class="roi-bar"><div class="roi-fill med"></div><span class="roi-num">6/10</span></div></td>
+          <td>Microbiome support is compelling science, but individual response varies significantly.</td>
+          <td>$40–50</td>
+        </tr>
+        <tr>
+          <td>Berberine</td>
+          <td><div class="roi-bar"><div class="roi-fill low"></div><span class="roi-num">5/10</span></div></td>
+          <td>High value IF glucose is elevated or metabolic risk present. Low value if metabolically healthy.</td>
+          <td>$25–35</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- STACKS -->
+  <hr class="divider">
+  <div class="section" id="stacks">
+    <div class="section-header">
+      <h2>Build Your Stack</h2>
+      <span class="section-label">Two tiers, zero fluff</span>
+    </div>
+    <div class="stack-grid">
+      <div class="stack-card">
+        <div class="stack-title">Minimum Effective Stack</div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">Highest-evidence essentials only. Maximum ROI per dollar.</p>
+        <div class="stack-cost">$65–100<span>/month</span></div>
+        <ul class="stack-list">
+          <li><strong>Creatine Monohydrate 5g</strong> — daily, any time</li>
+          <li><strong>Vitamin D3 (2000–5000 IU) + K2 (MK-7)</strong> — morning with fat</li>
+          <li><strong>Omega-3 Fish Oil</strong> — 2–3g EPA+DHA with meals</li>
+          <li><strong>Magnesium Glycinate 300–400mg</strong> — 30 min before bed</li>
+          <li><strong>Methylated B-Complex</strong> — morning with food</li>
+          <li><strong>Plant Protein (Momentous or TL)</strong> — as needed to hit protein target</li>
+        </ul>
+      </div>
+      <div class="stack-card optimal">
+        <div class="stack-title">Optimal Longevity Stack</div>
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:4px;">Full evidence-based protocol for maximum healthspan.</p>
+        <div class="stack-cost">$185–245<span>/month</span></div>
+        <ul class="stack-list">
+          <li>Everything in Minimum Stack, PLUS:</li>
+          <li><strong>CoQ10 / Ubiquinol 200–400mg</strong> — morning with fat</li>
+          <li><strong>NMN 500–1000mg + TMG 500mg</strong> — morning with food/fat</li>
+          <li><strong>Zinc Picolinate 25–30mg</strong> — evening with food</li>
+          <li><strong>Vitamin C (Liposomal) 1000mg</strong> — morning</li>
+          <li><strong>L-Theanine 200mg</strong> — with morning coffee + 200mg at night</li>
+          <li><strong>Magnesium L-Threonate</strong> — add to glycinate for cognitive support</li>
+          <li><strong>Ashwagandha KSM-66 300–600mg</strong> — evening, cycled 8-12 wks</li>
+          <li><strong>Seed DS-01 Probiotic</strong> — morning, 30 min before food</li>
+        </ul>
+      </div>
+    </div>
+
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-top:16px;">
+      <div style="font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);font-family:'DM Mono',monospace;margin-bottom:10px;">Build Order — Start Here, Add Over Time</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:var(--accent);font-family:'DM Mono',monospace;letter-spacing:1px;margin-bottom:6px;">MONTH 1</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">D3+K2<br>Omega-3<br>Magnesium<br>Creatine ✓</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:var(--accent);font-family:'DM Mono',monospace;letter-spacing:1px;margin-bottom:6px;">MONTH 2</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">B-Complex (methylated)<br>Zinc<br>L-Theanine<br>Protein Powder</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:var(--gold);font-family:'DM Mono',monospace;letter-spacing:1px;margin-bottom:6px;">MONTH 3</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">CoQ10 / Ubiquinol<br>Vitamin C (liposomal)<br>Probiotic (Seed)</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:var(--blue);font-family:'DM Mono',monospace;letter-spacing:1px;margin-bottom:6px;">MONTH 4+</div>
+          <div style="font-size:13px;color:var(--text-muted);line-height:1.7;">NMN + TMG<br>Ashwagandha (cycled)<br>Mg L-Threonate<br>Berberine (if indicated)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCHEDULE -->
+  <hr class="divider">
+  <div class="section" id="schedule">
+    <div class="section-header">
+      <h2>Daily Schedule</h2>
+      <span class="section-label">Optimal Timing Protocol</span>
+    </div>
+    <div class="schedule-grid">
+      <div class="schedule-block">
+        <div class="sched-time">Morning (with breakfast)</div>
+        <div class="sched-item"><strong>Vitamin D3 + K2</strong>with fat</div>
+        <div class="sched-item"><strong>Omega-3 Fish Oil</strong>with fat</div>
+        <div class="sched-item"><strong>Methylated B-Complex</strong>with food</div>
+        <div class="sched-item"><strong>CoQ10 / Ubiquinol</strong>with fat</div>
+        <div class="sched-item"><strong>NMN + TMG</strong>with a little fat</div>
+        <div class="sched-item"><strong>Vitamin C (liposomal)</strong>any time</div>
+      </div>
+      <div class="schedule-block">
+        <div class="sched-time">With Morning Coffee</div>
+        <div class="sched-item"><strong>L-Theanine 100–200mg</strong>caffeine antagonist for clean focus</div>
+        <div class="sched-item"><strong>Creatine 5g</strong>mix into coffee or water</div>
+      </div>
+      <div class="schedule-block">
+        <div class="sched-time">Pre / Post Workout</div>
+        <div class="sched-item"><strong>Plant Protein Shake</strong>30–60 min post-training</div>
+        <div class="sched-item"><strong>Omega-3 (second dose)</strong>if splitting</div>
+      </div>
+      <div class="schedule-block">
+        <div class="sched-time">Evening (with dinner)</div>
+        <div class="sched-item"><strong>Zinc Picolinate</strong>with food</div>
+        <div class="sched-item"><strong>Ashwagandha KSM-66</strong>cycled 8–12 weeks</div>
+        <div class="sched-item"><strong>Probiotic (Seed)</strong>30 min before meal</div>
+      </div>
+      <div class="schedule-block">
+        <div class="sched-time">Before Bed (10 PM+)</div>
+        <div class="sched-item"><strong>Magnesium Glycinate 300–400mg</strong>core sleep support</div>
+        <div class="sched-item"><strong>Mg L-Threonate</strong>cognitive support add-on</div>
+        <div class="sched-item"><strong>L-Theanine 200–400mg</strong>sleep onset</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISCLAIMER -->
+  <div class="disclaimer">
+    <strong>Important Notes & Bloodwork Priority:</strong> This guide is for educational purposes and does not constitute medical advice. Before starting any supplement protocol — especially Vitamin D3, berberine, and NMN — obtain baseline bloodwork: <strong>25(OH)D (Vitamin D), CBC, CMP (metabolic panel), HbA1c, fasting glucose, homocysteine, lipid panel, testosterone (total + free), and B12</strong>. Bloodwork enables precision dosing and reveals deficiencies that make certain supplements high-priority vs. optional. All brand recommendations are based on third-party certification, ingredient quality, and current scientific evidence as of June 2026. Halal certification status can change — verify directly with each manufacturer before purchasing. Prices are approximate and vary by retailer and subscription discount.
+  </div>
+
+</div>
+
+<script>
+function toggle(card) {
+  card.classList.toggle('open');
+}
+</script>
+</body>
+</html>
